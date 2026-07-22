@@ -251,6 +251,37 @@ All must hold before starting issue #5:
       granted `objectAdmin`
 - [ ] Execution record below filled in
 
+## 9. Databricks account: register the Terraform identities
+
+**Timing exception:** this step runs *after* the Terraform spine is live (issue
+#5 — it creates the planner SA), and **before merging issue #6** (workspace +
+metastore). It is manual for a chicken-and-egg reason: Terraform cannot register
+its own identity in the Databricks account it is about to manage.
+
+1. Open <https://accounts.gcp.databricks.com> as `$ADMIN_EMAIL` → **User
+   management** → **Add user** → enter the runner SA's email
+   (`terraform-runner@$SEED_PROJECT_ID.iam.gserviceaccount.com`). On GCP,
+   Databricks trusts Google identities directly, so a service account is
+   registered like a user.
+2. Open the new user → **Roles** → enable **Account admin**.
+3. Repeat 1–2 for the planner
+   (`terraform-planner@$SEED_PROJECT_ID.iam.gserviceaccount.com`). Databricks
+   has no read-only account role, so the planner must also be account admin for
+   PR plans to refresh Databricks state — the planner is read-only on GCP but
+   not in the Databricks control plane. Documented wart, accepted; build-notes
+   material for the governance article.
+4. Make the account ID (step 5) available to Terraform — it is deliberately not
+   committed (public repo):
+
+   ```sh
+   gh secret set DATABRICKS_ACCOUNT_ID --repo bijilsubhash/flightdeck
+   # locally: uncomment and fill DATABRICKS_ACCOUNT_ID in .env
+   ```
+
+**Verify:** both SA emails appear in the account console with the account admin
+role, and `gh secret list --repo bijilsubhash/flightdeck` shows
+`DATABRICKS_ACCOUNT_ID`.
+
 ## Handover to Terraform (layer 2)
 
 Once the Terraform spine is live (issue #5), the following bootstrap-created

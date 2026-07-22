@@ -41,10 +41,16 @@ data "google_iam_policy" "planner" {
     members = [local.ci_repo_principal]
   }
 
-  # Humans plan locally by impersonating the planner.
+  # Humans plan locally by impersonating the planner. The planner grants
+  # TokenCreator to itself because the Databricks provider authenticates by
+  # minting Google ID tokens for the SA it already runs as (databricks.tf) —
+  # self-impersonation, no new privilege.
   binding {
-    role    = "roles/iam.serviceAccountTokenCreator"
-    members = ["user:${var.admin_email}"]
+    role = "roles/iam.serviceAccountTokenCreator"
+    members = [
+      "user:${var.admin_email}",
+      google_service_account.planner.member,
+    ]
   }
 }
 
@@ -61,6 +67,13 @@ data "google_iam_policy" "runner" {
   binding {
     role    = "roles/iam.workloadIdentityUser"
     members = [local.ci_main_principal]
+  }
+
+  # Same self-impersonation grant as the planner: the Databricks provider
+  # mints Google ID tokens for the runner during applies (databricks.tf).
+  binding {
+    role    = "roles/iam.serviceAccountTokenCreator"
+    members = [data.google_service_account.runner.member]
   }
 }
 

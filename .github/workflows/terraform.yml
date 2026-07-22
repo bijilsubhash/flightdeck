@@ -22,8 +22,9 @@ env:
   TF_INPUT: "0"
   # Kept out of the repo (public); set as a GitHub Actions repository variable.
   TF_VAR_billing_account_id: ${{ vars.BILLING_ACCOUNT_ID }}
-  # A secret (not a variable) so it is masked in workflow logs.
+  # Secrets (not variables) so they are masked in workflow logs.
   TF_VAR_admin_email: ${{ secrets.ADMIN_EMAIL }}
+  TF_VAR_databricks_account_id: ${{ secrets.DATABRICKS_ACCOUNT_ID }}
 
 defaults:
   run:
@@ -38,6 +39,10 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
+    env:
+      # The Databricks provider authenticates as the same read-only planner
+      # this job impersonates (see infra/account/databricks.tf).
+      TF_VAR_databricks_google_service_account: terraform-planner@flightdeck-seed.iam.gserviceaccount.com
     steps:
       - uses: actions/checkout@v4
 
@@ -89,6 +94,8 @@ jobs:
     concurrency:
       group: terraform-apply-account
       cancel-in-progress: false
+    env:
+      TF_VAR_databricks_google_service_account: terraform-runner@flightdeck-seed.iam.gserviceaccount.com
     steps:
       - uses: actions/checkout@v4
 
