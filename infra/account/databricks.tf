@@ -9,6 +9,13 @@ variable "databricks_account_id" {
   description = "Databricks account ID (BOOTSTRAP.md §5)."
   type        = string
   sensitive   = true
+
+  # An unset Actions secret arrives as an empty string — fail the plan loudly
+  # instead of planning against a blank account.
+  validation {
+    condition     = length(var.databricks_account_id) > 0
+    error_message = "databricks_account_id is empty — set the DATABRICKS_ACCOUNT_ID Actions secret / .env entry (BOOTSTRAP.md §9)."
+  }
 }
 
 # Plans authenticate as the planner, applies as the runner — mirroring the GCP
