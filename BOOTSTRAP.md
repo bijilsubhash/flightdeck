@@ -18,9 +18,10 @@ to be executed as-is, not paraphrased.
 
 ## Prerequisites
 
-- A Google identity that will be the **break-glass admin**: `bijil@nimblestax.com`.
-  It must be (or become, in step 1) a **Billing Account Administrator** on the
-  billing account — required for the Marketplace subscription.
+- A Google identity that will be the **break-glass admin** (referenced as
+  `$ADMIN_EMAIL` throughout). It must be (or become, in step 1) a **Billing
+  Account Administrator** on the billing account — required for the Marketplace
+  subscription.
 - `gcloud` CLI installed and able to log in interactively.
 - A browser, for the Console-only steps (billing, Marketplace). Console steps are
   written as click-paths; everything else is a command.
@@ -30,7 +31,7 @@ to be executed as-is, not paraphrased.
 Every command below assumes these variables in the current shell:
 
 ```sh
-export ADMIN_EMAIL="bijil@nimblestax.com"
+export ADMIN_EMAIL="admin@example.com"       # the break-glass admin identity (not committed anywhere; also in .env)
 export SEED_PROJECT_ID="flightdeck-seed"     # if taken, suffix it (e.g. flightdeck-seed-01) and record the real ID in the execution record
 export REGION="us-central1"                  # decided by the region-parity spike; do not change
 export STATE_BUCKET="${SEED_PROJECT_ID}-tfstate"
@@ -172,6 +173,18 @@ gcloud projects add-iam-policy-binding "$SEED_PROJECT_ID" \
 gcloud billing accounts add-iam-policy-binding "$BILLING_ACCOUNT_ID" \
   --member="serviceAccount:$TF_SA" --role="roles/billing.user"
 
+# If the seed project lives under an organization (step 2), project creation
+# happens at the org level:
+gcloud organizations add-iam-policy-binding ORG_ID \
+  --member="serviceAccount:$TF_SA" --role="roles/resourcemanager.projectCreator"
+
+# Stand up and manage the Terraform spine (issue #5): the WIF pool/provider,
+# the read-only planner SA, and SA-level IAM policies
+gcloud projects add-iam-policy-binding "$SEED_PROJECT_ID" \
+  --member="serviceAccount:$TF_SA" --role="roles/iam.workloadIdentityPoolAdmin"
+gcloud projects add-iam-policy-binding "$SEED_PROJECT_ID" \
+  --member="serviceAccount:$TF_SA" --role="roles/iam.serviceAccountAdmin"
+
 # Let the break-glass admin impersonate the runner until WIF exists (removed by Terraform later)
 gcloud iam service-accounts add-iam-policy-binding "$TF_SA" \
   --project="$SEED_PROJECT_ID" \
@@ -257,7 +270,7 @@ mutating them:
 2. **The Databricks Marketplace subscription** — the commercial agreement between
    the billing account and Databricks. Workspaces (Terraform-managed) live under
    the account it creates, but the subscription itself is ClickOps-only.
-3. **The break-glass admin** (`bijil@nimblestax.com` as GCP project owner and
+3. **The break-glass admin** (`$ADMIN_EMAIL` as GCP project owner and
    Databricks account admin) — the identity used to recover when Terraform, WIF,
    or CI is broken. If Terraform managed it, a bad apply could lock every door
    at once.

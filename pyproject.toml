@@ -3,7 +3,7 @@ name = "flightdeck"
 version = "0.1.0"
 description = "Flight-ops data platform on Databricks (GCP)"
 authors = [
-    { name = "Bijil Subhash", email = "bijil@nimblestax.com" }
+    { name = "Bijil Subhash" }
 ]
 requires-python = ">=3.12"
 dependencies = []
