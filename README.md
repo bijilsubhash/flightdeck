@@ -4,6 +4,10 @@ A flight-ops data platform built on Databricks (GCP): airline on-time performanc
 
 This repo holds the platform code — infrastructure, pipelines, and (eventually) apps. PRDs, design docs, spikes, and the roadmap live in the companion thinking repo: [databricks-explore](https://github.com/bijilsubhash/databricks-explore).
 
+## Bootstrap
+
+The one-time manual layer (billing, seed GCP project, Databricks account, Terraform runner SA, state bucket) is documented as executable instructions in [BOOTSTRAP.md](./BOOTSTRAP.md). Everything after that layer is Terraform-managed.
+
 ## Development setup
 
 Requires [uv](https://docs.astral.sh/uv/).
