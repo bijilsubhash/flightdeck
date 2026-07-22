@@ -256,9 +256,10 @@ All must hold before starting issue #5:
 Once the Terraform spine is live (issue #5), the following bootstrap-created
 resources are `terraform import`ed and managed as code — manual edits to them stop
 here: the seed project (and its API enablements), the runner SA and all its IAM
-grants, the state bucket and its IAM. From that point, "if destroy+apply can't
-recreate it, it doesn't exist" applies to everything outside the
-never-Terraform list.
+grants, the state bucket and its IAM. The spine already manages the SA-level
+impersonation policies; the remaining imports are tracked in issue #18. From
+that point, "if destroy+apply can't recreate it, it doesn't exist" applies to
+everything outside the never-Terraform list.
 
 ## Never-Terraform list (layer 3)
 
