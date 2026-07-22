@@ -172,12 +172,6 @@ gcloud projects add-iam-policy-binding "$SEED_PROJECT_ID" \
 gcloud billing accounts add-iam-policy-binding "$BILLING_ACCOUNT_ID" \
   --member="serviceAccount:$TF_SA" --role="roles/billing.user"
 
-# With an organization (see step 2), project creation is an org-level role:
-gcloud organizations add-iam-policy-binding ORG_ID \
-  --member="serviceAccount:$TF_SA" --role="roles/resourcemanager.projectCreator"
-# Without an organization, skip this — parentless project creation is governed by
-# the billing.user grant above plus quota; verify during the issue #5 slice.
-
 # Let the break-glass admin impersonate the runner until WIF exists (removed by Terraform later)
 gcloud iam service-accounts add-iam-policy-binding "$TF_SA" \
   --project="$SEED_PROJECT_ID" \
