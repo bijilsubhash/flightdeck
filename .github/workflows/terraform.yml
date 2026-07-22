@@ -1,0 +1,109 @@
+# The Terraform spine (issue #5): PRs get a plan comment as the review
+# artifact; merge to main is the only path to apply. Both jobs authenticate
+# through Workload Identity Federation — no service-account keys exist.
+name: Terraform
+
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - ".github/workflows/terraform.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - ".github/workflows/terraform.yml"
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "0"
+  # Kept out of the repo (public); set as a GitHub Actions repository variable.
+  TF_VAR_billing_account_id: ${{ vars.BILLING_ACCOUNT_ID }}
+  # A secret (not a variable) so it is masked in workflow logs.
+  TF_VAR_admin_email: ${{ secrets.ADMIN_EMAIL }}
+
+defaults:
+  run:
+    shell: bash
+    working-directory: infra/account
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/1080654492019/locations/global/workloadIdentityPools/github/providers/github
+          service_account: terraform-planner@flightdeck-seed.iam.gserviceaccount.com
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.15.8"
+          terraform_wrapper: false
+
+      - name: Format check
+        run: terraform fmt -check -recursive -diff
+
+      - name: Init
+        run: terraform init -no-color
+
+      - name: Validate
+        run: terraform validate -no-color
+
+      # The planner SA is read-only and cannot take the state lock.
+      - name: Plan
+        id: plan
+        continue-on-error: true
+        run: terraform plan -no-color -lock=false -out=plan.bin
+
+      - name: Comment plan on PR
+        if: steps.plan.outcome == 'success'
+        uses: borchero/terraform-plan-comment@2d41e908725447b1677913001dfb92fa7010c025 # v3.1.0
+        with:
+          token: ${{ github.token }}
+          planfile: plan.bin
+          working-directory: infra/account
+          header: "📝 Terraform plan — account root"
+
+      - name: Fail if plan failed
+        if: steps.plan.outcome != 'success'
+        run: exit 1
+
+  apply:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    # Serialize applies; never cancel one mid-flight.
+    concurrency:
+      group: terraform-apply-account
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/1080654492019/locations/global/workloadIdentityPools/github/providers/github
+          service_account: terraform-runner@flightdeck-seed.iam.gserviceaccount.com
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.15.8"
+          terraform_wrapper: false
+
+      - name: Init
+        run: terraform init -no-color
+
+      - name: Apply
+        run: terraform apply -no-color -auto-approve

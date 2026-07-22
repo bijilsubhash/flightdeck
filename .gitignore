@@ -14,5 +14,10 @@ dist/
 # Local environment (see .env.example)
 .env
 
+# Terraform
+.terraform/
+*.tfplan
+plan.bin
+
 # OS
 .DS_Store

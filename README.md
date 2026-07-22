@@ -8,6 +8,10 @@ This repo holds the platform code — infrastructure, pipelines, and (eventually
 
 The one-time manual layer (billing, seed GCP project, Databricks account, Terraform runner SA, state bucket) is documented as executable instructions in [BOOTSTRAP.md](./BOOTSTRAP.md). Everything after that layer is Terraform-managed.
 
+## Infrastructure
+
+Terraform lives in [infra/](./infra/README.md). Apply is CI-only: PRs get a plan comment as the review artifact, and merging to `main` applies via GitHub Actions through Workload Identity Federation — no service-account keys anywhere. Local `terraform plan` runs read-only via an impersonated planner SA.
+
 ## Development setup
 
 Requires [uv](https://docs.astral.sh/uv/).
