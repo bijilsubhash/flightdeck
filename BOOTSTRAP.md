@@ -259,10 +259,13 @@ metastore). It is manual for a chicken-and-egg reason: Terraform cannot register
 its own identity in the Databricks account it is about to manage.
 
 1. Open <https://accounts.gcp.databricks.com> as `$ADMIN_EMAIL` → **User
-   management** → **Add user** → enter the runner SA's email
+   management** → **Users** tab → **Add user** → enter the runner SA's email
    (`terraform-runner@$SEED_PROJECT_ID.iam.gserviceaccount.com`). On GCP,
    Databricks trusts Google identities directly, so a service account is
-   registered like a user.
+   registered like a user. **Not the Service principals tab** — an entry
+   created there is a Databricks-managed principal with its own application
+   ID and no link to the Google SA; Terraform then fails with a misleading
+   `Invalid Request` (403) on every account API call.
 2. Open the new user → **Roles** → enable **Account admin**.
 3. Repeat 1–2 for the planner
    (`terraform-planner@$SEED_PROJECT_ID.iam.gserviceaccount.com`). Databricks

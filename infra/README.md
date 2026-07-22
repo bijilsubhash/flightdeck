@@ -43,7 +43,8 @@ same SA the job already runs as — planner for plans, runner for applies
 (`TF_VAR_databricks_google_service_account`, set per CI job). No Databricks
 tokens or secrets exist. Both SAs are registered as Databricks **account
 admins** manually (BOOTSTRAP.md §9 — Terraform can't register its own
-identity). Caveat, documented there too: Databricks has no read-only account
+identity; under the account console's *Users* tab, not *Service principals* —
+see the warning there). Caveat, documented there too: Databricks has no read-only account
 role, so the planner is read-only on GCP but write-capable in the Databricks
 control plane.
 
