@@ -29,6 +29,27 @@ by IAM so that any workflow in this repo may impersonate the planner, but
 exist anywhere, and no principal outside CI can act as the runner — local
 apply is not a permissions gap, it's the design.
 
+## Databricks
+
+The `account` root also owns the account-level Databricks resources: the Unity
+Catalog metastore (one per region) and the workspaces
+(`infra/account/databricks.tf`). Workspaces use the **Databricks-managed VPC**
+— a deliberate choice: the serverless-first cost strategy makes
+classic-compute networking mostly moot. Customer-managed VPC + PSC is
+governance-track stretch content.
+
+The Databricks provider authenticates with Google-issued tokens minted for the
+same SA the job already runs as — planner for plans, runner for applies
+(`TF_VAR_databricks_google_service_account`, set per CI job). No Databricks
+tokens or secrets exist. Both SAs are registered as Databricks **account
+admins** manually (BOOTSTRAP.md §9 — Terraform can't register its own
+identity). Caveat, documented there too: Databricks has no read-only account
+role, so the planner is read-only on GCP but write-capable in the Databricks
+control plane.
+
+The account ID is supplied via the `DATABRICKS_ACCOUNT_ID` Actions secret
+(locally: `.env`), kept out of the repo like the billing account ID.
+
 ## Local plan
 
 Requires Terraform ≥ 1.9 (homebrew-core stops at 1.5.7 — use
