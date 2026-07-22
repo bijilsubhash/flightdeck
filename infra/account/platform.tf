@@ -2,8 +2,9 @@
 # slices). Env separation is catalog-level by design — no per-env projects.
 
 variable "billing_account_id" {
-  description = "Billing account attached to Terraform-created projects. Not committed (public repo): CI sets it from the BILLING_ACCOUNT_ID Actions variable, locally it comes from .env."
+  description = "Billing account attached to Terraform-created projects. Not committed (public repo): CI sets it from the BILLING_ACCOUNT_ID Actions variable, locally it comes from .env. Sensitive so plan comments on public PRs don't print it."
   type        = string
+  sensitive   = true
 }
 
 resource "google_project" "platform" {
